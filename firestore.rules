@@ -1,0 +1,1022 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email.lower() in [
+        'ngelektronik@gmail.com',
+        'ngelektronik@googlemail.com'
+      ];
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isAllowedSection(sectionId) {
+      return sectionId in [
+        'events',
+        'players_public',
+        'nominations',
+        'trikotwaesche',
+        'leibchen',
+        'announcements',
+        'officials',
+        'polls',
+        'chat',
+        'carpools',
+        'kasse',
+        'presence',
+        'standings',
+        'auth_config',
+        'taktik',
+        'gallery',
+        'club_profile',
+        'verkauf',
+        'visitors',
+        'member_accounts'
+      ];
+    }
+
+    function isInteractiveSection(sectionId) {
+      return sectionId in [
+        'chat',
+        'polls',
+        'carpools',
+        'events',
+        'presence',
+        'verkauf',
+        'visitors',
+        'trikotwaesche',
+        'leibchen'
+      ];
+    }
+
+    function isValidMapList(val, maxLen) {
+      return val is list && val.size() <= maxLen && (val.size() == 0 || val[0] is map);
+    }
+
+    function isValidStringList(val, maxLen) {
+      return val is list && val.size() <= maxLen && (val.size() == 0 || val[0] is string);
+    }
+
+    // 3. Entity Validation Blueprints (No existing() or diff() inside)
+    function isValidTeamSection(data, sectionId) {
+      return data.keys().hasAll([
+        'sectionType',
+        'publishId',
+        'updatedByUid',
+        'updatedByName',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'sectionType',
+        'publishId',
+        'updatedByUid',
+        'updatedByName',
+        'createdAt',
+        'updatedAt',
+        'items',
+        'deletedIds',
+        'rides',
+        'requests',
+        'contributions',
+        'transactions',
+        'messages',
+        'meta'
+      ])
+      && data.sectionType is string && data.sectionType == sectionId && data.sectionType.size() <= 64 && isAllowedSection(sectionId)
+      && data.publishId is string && data.publishId.size() >= 1 && data.publishId.size() <= 80
+      && data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128
+      && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 80
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && (!('items' in data) || isValidMapList(data.items, 500))
+      && (!('deletedIds' in data) || isValidStringList(data.deletedIds, 200))
+      && (!('rides' in data) || isValidMapList(data.rides, 100))
+      && (!('requests' in data) || isValidMapList(data.requests, 100))
+      && (!('contributions' in data) || isValidMapList(data.contributions, 100))
+      && (!('transactions' in data) || isValidMapList(data.transactions, 500))
+      && (!('messages' in data) || isValidMapList(data.messages, 300))
+      && (!('meta' in data) || (data.meta is map && data.meta.size() <= 15));
+    }
+
+    function isValidPrivateContacts(data, docId) {
+      return data.keys().hasAll([
+        'docId',
+        'publishId',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt',
+        'contacts'
+      ])
+      && data.keys().hasOnly([
+        'docId',
+        'publishId',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt',
+        'contacts'
+      ])
+      && data.docId is string && data.docId == docId && docId == 'contacts' && data.docId.size() <= 64
+      && data.publishId is string && data.publishId.size() >= 1 && data.publishId.size() <= 80
+      && data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && isValidMapList(data.contacts, 200);
+    }
+
+    function isValidPrivateActivityLog(data, docId) {
+      return data.keys().hasAll([
+        'docId',
+        'publishId',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt',
+        'entries'
+      ])
+      && data.keys().hasOnly([
+        'docId',
+        'publishId',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt',
+        'entries'
+      ])
+      && data.docId is string && data.docId == docId && docId == 'activity_log' && data.docId.size() <= 64
+      && data.publishId is string && data.publishId.size() >= 1 && data.publishId.size() <= 80
+      && data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && isValidMapList(data.entries, 300);
+    }
+
+    function isValidPrivateCredentials(data, docId) {
+      return data.keys().hasAll([
+        'docId',
+        'publishId',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt',
+        'entries'
+      ])
+      && data.keys().hasOnly([
+        'docId',
+        'publishId',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt',
+        'entries'
+      ])
+      && data.docId is string && data.docId == docId && docId == 'credentials' && data.docId.size() <= 64
+      && data.publishId is string && data.publishId.size() >= 1 && data.publishId.size() <= 80
+      && data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && isValidMapList(data.entries, 10);
+    }
+
+    function isValidPrivateMemberCredentials(data, docId) {
+      return data.keys().hasAll([
+        'docId',
+        'publishId',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt',
+        'entries'
+      ])
+      && data.keys().hasOnly([
+        'docId',
+        'publishId',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt',
+        'entries'
+      ])
+      && data.docId is string && data.docId == docId && docId == 'member_credentials' && data.docId.size() <= 64
+      && data.publishId is string && data.publishId.size() >= 1 && data.publishId.size() <= 80
+      && data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && isValidMapList(data.entries, 300);
+    }
+
+    function isValidMemberRequest(data, requestId) {
+      return data.keys().hasAll([
+        'id',
+        'requestType',
+        'username',
+        'displayName',
+        'accountType',
+        'passwordHash',
+        'plainPassword',
+        'status',
+        'createdAtMs',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'requestType',
+        'targetAccountId',
+        'username',
+        'displayName',
+        'accountType',
+        'linkedPlayerId',
+        'linkedPlayerName',
+        'passwordHash',
+        'plainPassword',
+        'status',
+        'createdAtMs',
+        'createdAt'
+      ])
+      && data.id is string && data.id == requestId && data.id.size() >= 3 && data.id.size() <= 80
+      && data.requestType is string && data.requestType in ['register', 'password_change']
+      && (!('targetAccountId' in data) || (data.targetAccountId is string && data.targetAccountId.size() <= 80))
+      && data.username is string && data.username.size() >= 3 && data.username.size() <= 50
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+      && data.accountType is string && data.accountType in ['spieler', 'eltern', 'trainer', 'kasse']
+      && (!('linkedPlayerId' in data) || (data.linkedPlayerId is string && data.linkedPlayerId.size() <= 80))
+      && (!('linkedPlayerName' in data) || (data.linkedPlayerName is string && data.linkedPlayerName.size() <= 80))
+      && data.passwordHash is string && data.passwordHash.size() >= 16 && data.passwordHash.size() <= 140
+      && data.plainPassword is string && data.plainPassword.size() >= 4 && data.plainPassword.size() <= 80
+      && data.status is string && data.status in ['pending', 'processed', 'rejected']
+      && data.createdAtMs is number
+      && data.createdAt is timestamp;
+    }
+
+    function isValidChatInboxMessage(data, msgId) {
+      return data.keys().hasAll([
+        'id',
+        'authorName',
+        'authorRole',
+        'content',
+        'category',
+        'timestamp',
+        'status',
+        'createdAtMs',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'authorName',
+        'authorRole',
+        'content',
+        'category',
+        'timestamp',
+        'status',
+        'createdAtMs',
+        'createdAt'
+      ])
+      && data.id is string && data.id == msgId && data.id.size() >= 3 && data.id.size() <= 80
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+      && data.authorRole is string && data.authorRole in ['Trainer', 'Kassenwart', 'Mitglied', 'Admin']
+      && data.content is string && data.content.size() >= 1 && data.content.size() <= 1500
+      && data.category is string && data.category in ['Allgemein', 'Training', 'Spieltag', 'Fahrgemeinschaft', 'Trikotwäsche']
+      && data.timestamp is string && data.timestamp.size() >= 1 && data.timestamp.size() <= 40
+      && data.status is string && data.status in ['pending', 'processed']
+      && data.createdAtMs is number
+      && data.createdAt is timestamp;
+    }
+
+    function isValidPhotoChunk(data, chunkId) {
+      return data.keys().hasAll([
+        'chunkId',
+        'publishId',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt',
+        'photos'
+      ])
+      && data.keys().hasOnly([
+        'chunkId',
+        'publishId',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt',
+        'photos'
+      ])
+      && data.chunkId is string && data.chunkId == chunkId && chunkId.matches('^chunk_[0-9]+$') && data.chunkId.size() <= 64
+      && data.publishId is string && data.publishId.size() >= 1 && data.publishId.size() <= 80
+      && data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && data.photos is map && data.photos.size() <= 10;
+    }
+
+    function isValidAdminUser(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt'])
+      && data.keys().hasOnly(['uid', 'email', 'role', 'createdAt'])
+      && data.uid is string && data.uid == uid && data.uid.size() >= 1 && data.uid.size() <= 128
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+      && data.role is string && data.role in ['admin', 'trainer', 'kasse']
+      && data.createdAt is timestamp;
+    }
+
+    function isValidKasseAlert(data, alertId) {
+      return data.keys().hasAll([
+        'id',
+        'actionType',
+        'title',
+        'details',
+        'actorName',
+        'actorRole',
+        'status',
+        'createdAtMs',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'actionType',
+        'title',
+        'details',
+        'actorName',
+        'actorRole',
+        'originSessionId',
+        'status',
+        'createdAtMs',
+        'createdAt'
+      ])
+      && data.id is string && data.id == alertId && data.id.size() >= 3 && data.id.size() <= 80
+      && data.actionType is string && data.actionType in ['payment_toggle', 'tx_add', 'tx_edit', 'tx_delete', 'row_delete', 'sync_update']
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.details is string && data.details.size() >= 1 && data.details.size() <= 300
+      && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 80
+      && data.actorRole is string && data.actorRole in ['kasse', 'kassenwart', 'admin', 'admin2', 'system']
+      && (!('originSessionId' in data) || (data.originSessionId is string && data.originSessionId.size() <= 80))
+      && data.status is string && data.status in ['pending', 'processed']
+      && data.createdAtMs is number
+      && data.createdAt is timestamp;
+    }
+
+    function isValidRsvpAlert(data, alertId) {
+      return data.keys().hasAll([
+        'id',
+        'eventId',
+        'eventTitle',
+        'eventType',
+        'eventDate',
+        'eventTime',
+        'playerId',
+        'playerName',
+        'actorName',
+        'actorRole',
+        'status',
+        'createdAtMs',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'eventId',
+        'eventTitle',
+        'eventType',
+        'eventDate',
+        'eventTime',
+        'playerId',
+        'playerName',
+        'reason',
+        'note',
+        'actorName',
+        'actorRole',
+        'originSessionId',
+        'status',
+        'createdAtMs',
+        'createdAt'
+      ])
+      && data.id is string && data.id == alertId && data.id.size() >= 3 && data.id.size() <= 80
+      && data.eventId is string && data.eventId.size() >= 1 && data.eventId.size() <= 80
+      && data.eventTitle is string && data.eventTitle.size() >= 1 && data.eventTitle.size() <= 140
+      && data.eventType is string && data.eventType in ['spiel', 'training', 'turnier', 'sonstiges']
+      && data.eventDate is string && data.eventDate.size() >= 1 && data.eventDate.size() <= 20
+      && data.eventTime is string && data.eventTime.size() <= 20
+      && data.playerId is string && data.playerId.size() >= 1 && data.playerId.size() <= 80
+      && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 80
+      && (!('reason' in data) || (data.reason is string && data.reason.size() <= 160))
+      && (!('note' in data) || (data.note is string && data.note.size() <= 240))
+      && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 80
+      && data.actorRole is string && data.actorRole.size() >= 1 && data.actorRole.size() <= 30
+      && (!('originSessionId' in data) || (data.originSessionId is string && data.originSessionId.size() <= 80))
+      && data.status is string && data.status in ['pending', 'processed']
+      && data.createdAtMs is number
+      && data.createdAt is timestamp;
+    }
+
+    function isValidPresencePing(data, pingId) {
+      return data.keys().hasAll([
+        'id',
+        'sessionId',
+        'name',
+        'role',
+        'lastSeenMs',
+        'status',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'sessionId',
+        'name',
+        'role',
+        'lastSeenMs',
+        'status',
+        'createdAt'
+      ])
+      && data.id is string && data.id == pingId && data.id.size() >= 3 && data.id.size() <= 80
+      && data.sessionId is string && data.sessionId.size() >= 3 && data.sessionId.size() <= 80
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+      && data.role is string && data.role.size() >= 1 && data.role.size() <= 30
+      && data.lastSeenMs is number
+      && data.status is string && data.status in ['pending', 'processed']
+      && data.createdAt is timestamp;
+    }
+
+    function isValidVisitorPing(data, pingId) {
+      return data.keys().hasAll([
+        'id',
+        'deviceId',
+        'displayName',
+        'role',
+        'deviceSummary',
+        'platform',
+        'browser',
+        'date',
+        'lastVisitMs',
+        'status',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'deviceId',
+        'displayName',
+        'role',
+        'accountId',
+        'accountType',
+        'linkedPlayerId',
+        'deviceSummary',
+        'platform',
+        'browser',
+        'screenRes',
+        'locationLabel',
+        'timezone',
+        'language',
+        'date',
+        'lastVisitMs',
+        'visitedPage',
+        'isNewSessionVisit',
+        'status',
+        'createdAt'
+      ])
+      && data.id is string && data.id == pingId && data.id.size() >= 3 && data.id.size() <= 80
+      && data.deviceId is string && data.deviceId.size() >= 1 && data.deviceId.size() <= 80
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+      && data.role is string && data.role.size() >= 1 && data.role.size() <= 30
+      && (!('accountId' in data) || (data.accountId is string && data.accountId.size() <= 80))
+      && (!('accountType' in data) || (data.accountType is string && data.accountType.size() <= 30))
+      && (!('linkedPlayerId' in data) || (data.linkedPlayerId is string && data.linkedPlayerId.size() <= 80))
+      && data.deviceSummary is string && data.deviceSummary.size() >= 1 && data.deviceSummary.size() <= 100
+      && data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 60
+      && data.browser is string && data.browser.size() >= 1 && data.browser.size() <= 60
+      && (!('screenRes' in data) || (data.screenRes is string && data.screenRes.size() <= 40))
+      && (!('locationLabel' in data) || (data.locationLabel is string && data.locationLabel.size() <= 120))
+      && (!('timezone' in data) || (data.timezone is string && data.timezone.size() <= 80))
+      && (!('language' in data) || (data.language is string && data.language.size() <= 40))
+      && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
+      && data.lastVisitMs is number
+      && (!('visitedPage' in data) || (data.visitedPage is string && data.visitedPage.size() <= 80))
+      && (!('isNewSessionVisit' in data) || data.isNewSessionVisit is bool)
+      && data.status is string && data.status in ['pending', 'processed']
+      && data.createdAt is timestamp;
+    }
+
+    function isValidTeamRevision(data, revisionId) {
+      return data.keys().hasAll([
+        'id',
+        'savedAtMs',
+        'savedByName',
+        'savedByRole',
+        'saveType',
+        'summary',
+        'changes',
+        'snapshot',
+        'updatedByUid',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'savedAtMs',
+        'savedByName',
+        'savedByRole',
+        'saveType',
+        'summary',
+        'changes',
+        'statsPreview',
+        'snapshot',
+        'updatedByUid',
+        'createdAt'
+      ])
+      && data.id is string && data.id == revisionId && data.id.size() >= 3 && data.id.size() <= 80
+      && data.savedAtMs is number
+      && data.savedByName is string && data.savedByName.size() >= 1 && data.savedByName.size() <= 80
+      && data.savedByRole is string && data.savedByRole.size() >= 1 && data.savedByRole.size() <= 30
+      && data.saveType is string && data.saveType in ['manual_save', 'cloud_publish', 'pre_restore', 'auto_checkpoint']
+      && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300
+      && isValidStringList(data.changes, 120)
+      && (!('statsPreview' in data) || (data.statsPreview is map && data.statsPreview.size() <= 10))
+      && data.snapshot is map
+      && data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128
+      && data.createdAt is timestamp;
+    }
+
+    function isValidPushRegistration(data, regId) {
+      return data.keys().hasAll([
+        'id',
+        'endpoint',
+        'p256dh',
+        'auth',
+        'role',
+        'username',
+        'updatedAtMs',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'endpoint',
+        'p256dh',
+        'auth',
+        'vapidPublicKey',
+        'role',
+        'username',
+        'accountId',
+        'accountType',
+        'linkedPlayerId',
+        'deviceId',
+        'platform',
+        'updatedAtMs',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.id is string && data.id == regId && data.id.size() >= 3 && data.id.size() <= 80
+      && data.endpoint is string && data.endpoint.size() >= 12 && data.endpoint.size() <= 2048 && data.endpoint.matches('^https://.*$')
+      && data.p256dh is string && data.p256dh.size() >= 10 && data.p256dh.size() <= 256
+      && data.auth is string && data.auth.size() >= 8 && data.auth.size() <= 128
+      && (!('vapidPublicKey' in data) || (data.vapidPublicKey is string && data.vapidPublicKey.size() <= 256))
+      && data.role is string && data.role.size() >= 1 && data.role.size() <= 30
+      && data.username is string && data.username.size() >= 1 && data.username.size() <= 80
+      && (!('accountId' in data) || (data.accountId is string && data.accountId.size() <= 80))
+      && (!('accountType' in data) || (data.accountType is string && data.accountType.size() <= 30))
+      && (!('linkedPlayerId' in data) || (data.linkedPlayerId is string && data.linkedPlayerId.size() <= 80))
+      && (!('deviceId' in data) || (data.deviceId is string && data.deviceId.size() <= 80))
+      && (!('platform' in data) || (data.platform is string && data.platform.size() <= 40))
+      && data.updatedAtMs is number
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidLoginSignal(data, signalId) {
+      return data.keys().hasAll(['id', 'nonce', 'pingAtMs', 'updatedAt'])
+      && data.keys().hasOnly(['id', 'nonce', 'pingAtMs', 'updatedAt'])
+      && data.id is string && data.id == signalId && signalId in ['pending_ping', 'sync_ping']
+      && data.nonce is string && data.nonce.size() >= 4 && data.nonce.size() <= 80
+      && data.pingAtMs is number && data.pingAtMs > 0
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidTeamSyncInbox(data, syncId) {
+      return data.keys().hasAll([
+        'id',
+        'sectionKey',
+        'actorName',
+        'actorRole',
+        'payloadJson',
+        'clientTsMs',
+        'status',
+        'createdAtMs',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'sectionKey',
+        'actorName',
+        'actorRole',
+        'payloadJson',
+        'clientTsMs',
+        'originSessionId',
+        'status',
+        'createdAtMs',
+        'createdAt'
+      ])
+      && data.id is string && data.id == syncId && data.id.size() >= 3 && data.id.size() <= 80
+      && data.sectionKey is string && data.sectionKey in [
+        'kasse',
+        'events',
+        'players_public',
+        'nominations',
+        'trikotwaesche',
+        'leibchen',
+        'announcements',
+        'officials_public',
+        'polls',
+        'carpools',
+        'verkauf',
+        'taktik',
+        'club_profile'
+      ]
+      && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 80
+      && data.actorRole is string && data.actorRole in ['admin', 'admin2', 'trainer', 'kasse', 'kassenwart', 'mitglied']
+      && data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 450000
+      && data.clientTsMs is number
+      && (!('originSessionId' in data) || (data.originSessionId is string && data.originSessionId.size() <= 80))
+      && data.status is string && data.status in ['pending', 'processed']
+      && data.createdAtMs is number
+      && data.createdAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /team_sections/{sectionId} {
+      // Non-PII team sections can be fetched directly by known document ID so all team members/parents see live updates immediately.
+      allow get: if isValidId(sectionId) && isAllowedSection(sectionId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(sectionId)
+        && isValidTeamSection(incoming(), sectionId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || isInteractiveSection(sectionId));
+
+      allow update: if isVerifiedUser()
+        && isValidId(sectionId)
+        && isValidTeamSection(incoming(), sectionId)
+        && incoming().updatedAt == request.time
+        && incoming().createdAt == existing().createdAt
+        && incoming().sectionType == existing().sectionType
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'publishId',
+            'updatedByUid',
+            'updatedByName',
+            'updatedAt',
+            'items',
+            'deletedIds',
+            'rides',
+            'requests',
+            'contributions',
+            'transactions',
+            'messages',
+            'meta'
+          ])) ||
+          (isInteractiveSection(sectionId) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'publishId',
+            'updatedByUid',
+            'updatedByName',
+            'updatedAt',
+            'items',
+            'rides',
+            'requests',
+            'messages',
+            'meta'
+          ]))
+        );
+
+      allow delete: if false;
+    }
+
+    // Incoming Spieler/Eltern login requests & member password change requests (write-only for guests/members, read/managed strictly by verified admins)
+    match /member_requests/{requestId} {
+      allow get: if isAdmin() && isValidId(requestId);
+      allow list: if isAdmin() && resource.data.status in ['pending', 'processed', 'rejected'];
+
+      allow create: if isValidId(requestId)
+        && isValidMemberRequest(incoming(), requestId)
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(requestId)
+        && isValidMemberRequest(incoming(), requestId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    // Incoming team chat messages from approved members without Firebase Google sign-in (write-only create for clients, read/deleted strictly by verified admins)
+    match /chat_inbox/{msgId} {
+      allow get: if isAdmin() && isValidId(msgId);
+      allow list: if isAdmin() && resource.data.status in ['pending', 'processed'];
+
+      allow create: if isValidId(msgId)
+        && isValidChatInboxMessage(incoming(), msgId)
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(msgId)
+        && isValidChatInboxMessage(incoming(), msgId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+      allow delete: if isAdmin() && isValidId(msgId);
+    }
+
+    // Admin-only Kasse change notifications (write-only create when Kasse changes, read/managed strictly by verified admins)
+    match /kasse_alerts/{alertId} {
+      allow get: if isAdmin() && isValidId(alertId);
+      allow list: if isAdmin() && resource.data.status in ['pending', 'processed'];
+
+      allow create: if isValidId(alertId)
+        && isValidKasseAlert(incoming(), alertId)
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(alertId)
+        && isValidKasseAlert(incoming(), alertId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+      allow delete: if isAdmin() && isValidId(alertId);
+    }
+
+    // Admin-only RSVP Absage notifications (write-only create when player declines, read/managed strictly by verified admins)
+    match /rsvp_alerts/{alertId} {
+      allow get: if isAdmin() && isValidId(alertId);
+      allow list: if isAdmin() && resource.data.status in ['pending', 'processed'];
+
+      allow create: if isValidId(alertId)
+        && isValidRsvpAlert(incoming(), alertId)
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(alertId)
+        && isValidRsvpAlert(incoming(), alertId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+      allow delete: if isAdmin() && isValidId(alertId);
+    }
+
+    // Cross-device online presence pings (write-only create for non-admin clients, read/deleted strictly by verified admins)
+    match /presence_pings/{pingId} {
+      allow get: if isAdmin() && isValidId(pingId);
+      allow list: if isAdmin() && resource.data.status in ['pending', 'processed'];
+
+      allow create: if isValidId(pingId)
+        && isValidPresencePing(incoming(), pingId)
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(pingId);
+    }
+
+    // Cross-device non-PII visitor analytics pings (write-only create, read/deleted strictly by verified admins)
+    match /visitor_pings/{pingId} {
+      allow get: if isAdmin() && isValidId(pingId);
+      allow list: if isAdmin() && resource.data.status in ['pending', 'processed'];
+
+      allow create: if isValidId(pingId)
+        && isValidVisitorPing(incoming(), pingId)
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(pingId);
+    }
+
+    // Cross-device zero-PII team sync deltas from non-Google-authenticated roles (write-only create, read/deleted strictly by verified admins)
+    match /team_sync_inbox/{syncId} {
+      allow get: if isAdmin() && isValidId(syncId);
+      allow list: if isAdmin() && resource.data.status in ['pending', 'processed'];
+
+      allow create: if isValidId(syncId)
+        && isValidTeamSyncInbox(incoming(), syncId)
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(syncId);
+    }
+
+    // Strict PII & Audit Isolation: Contacts, activity log, and custom credentials are accessible ONLY to verified admins
+    match /team_private/{docId} {
+      allow get: if isAdmin() && isValidId(docId) && (docId == 'contacts' || docId == 'activity_log' || docId == 'credentials' || docId == 'member_credentials');
+      allow list: if false;
+
+      allow create: if isAdmin()
+        && isValidId(docId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (docId == 'contacts' && isValidPrivateContacts(incoming(), docId)) ||
+          (docId == 'activity_log' && isValidPrivateActivityLog(incoming(), docId)) ||
+          (docId == 'credentials' && isValidPrivateCredentials(incoming(), docId)) ||
+          (docId == 'member_credentials' && isValidPrivateMemberCredentials(incoming(), docId))
+        );
+
+      allow update: if isAdmin()
+        && isValidId(docId)
+        && incoming().updatedAt == request.time
+        && incoming().createdAt == existing().createdAt
+        && incoming().docId == existing().docId
+        && (
+          (
+            docId == 'contacts'
+            && isValidPrivateContacts(incoming(), docId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'publishId',
+              'updatedByUid',
+              'updatedAt',
+              'contacts'
+            ])
+          ) ||
+          (
+            docId == 'activity_log'
+            && isValidPrivateActivityLog(incoming(), docId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'publishId',
+              'updatedByUid',
+              'updatedAt',
+              'entries'
+            ])
+          ) ||
+          (
+            docId == 'credentials'
+            && isValidPrivateCredentials(incoming(), docId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'publishId',
+              'updatedByUid',
+              'updatedAt',
+              'entries'
+            ])
+          ) ||
+          (
+            docId == 'member_credentials'
+            && isValidPrivateMemberCredentials(incoming(), docId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'publishId',
+              'updatedByUid',
+              'updatedAt',
+              'entries'
+            ])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // Chunked player photos (portraits)
+    match /player_photo_chunks/{chunkId} {
+      allow get: if isValidId(chunkId) && chunkId.matches('^chunk_[0-9]+$');
+      allow list: if false;
+
+      allow create: if isAdmin()
+        && isValidId(chunkId)
+        && isValidPhotoChunk(incoming(), chunkId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(chunkId)
+        && isValidPhotoChunk(incoming(), chunkId)
+        && incoming().updatedAt == request.time
+        && incoming().createdAt == existing().createdAt
+        && incoming().chunkId == existing().chunkId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'publishId',
+          'updatedByUid',
+          'updatedAt',
+          'photos'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(chunkId);
+    }
+
+    // Chunked team gallery photos
+    match /gallery_photo_chunks/{chunkId} {
+      allow get: if isValidId(chunkId) && chunkId.matches('^chunk_[0-9]+$');
+      allow list: if false;
+
+      allow create: if isAdmin()
+        && isValidId(chunkId)
+        && isValidPhotoChunk(incoming(), chunkId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(chunkId)
+        && isValidPhotoChunk(incoming(), chunkId)
+        && incoming().updatedAt == request.time
+        && incoming().createdAt == existing().createdAt
+        && incoming().chunkId == existing().chunkId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'publishId',
+          'updatedByUid',
+          'updatedAt',
+          'photos'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(chunkId);
+    }
+
+    // Admin registry (only bootstrapped admin can manage)
+    match /admins/{uid} {
+      allow get: if isVerifiedUser() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if false;
+
+      allow create: if isBootstrappedAdmin()
+        && isValidId(uid)
+        && isValidAdminUser(incoming(), uid)
+        && incoming().createdAt == request.time;
+
+      allow update: if isBootstrappedAdmin()
+        && isValidId(uid)
+        && isValidAdminUser(incoming(), uid)
+        && incoming().createdAt == existing().createdAt
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+
+      allow delete: if isBootstrappedAdmin() && isValidId(uid);
+    }
+
+    // Admin-only immutable save revisions (created on Speichern / Live publish, restorable & prunable by Admin)
+    match /team_revisions/{revisionId} {
+      allow get: if isAdmin() && isValidId(revisionId);
+      allow list: if isAdmin() && resource.data.savedAtMs is number;
+
+      allow create: if isAdmin()
+        && isValidId(revisionId)
+        && isValidTeamRevision(incoming(), revisionId)
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(revisionId);
+    }
+
+    // Web Push subscription backups (write-only immutable device check-in; only verified Admins can list/read/prune)
+    match /push_registrations/{regId} {
+      allow get: if isAdmin() && isValidId(regId);
+      allow list: if isAdmin() && resource.data.updatedAtMs is number;
+
+      allow create: if isValidId(regId)
+        && isValidPushRegistration(incoming(), regId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(regId);
+    }
+
+    // Zero-PII fixed signal docs (allows instant cross-device awareness even before Admin links Google Auth)
+    match /login_signals/{signalId} {
+      allow get: if isValidId(signalId) && signalId in ['pending_ping', 'sync_ping'];
+      allow list: if false;
+
+      allow create: if isValidId(signalId)
+        && signalId in ['pending_ping', 'sync_ping']
+        && isValidLoginSignal(incoming(), signalId)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(signalId)
+        && signalId in ['pending_ping', 'sync_ping']
+        && isValidLoginSignal(incoming(), signalId)
+        && incoming().updatedAt == request.time
+        && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nonce', 'pingAtMs', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}

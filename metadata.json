@@ -1,0 +1,8 @@
+{
+  "name": "Remix TGH04 C1-Jugend Fußball2",
+  "description": "Offizielle Team-App der TGH 04 C1-Jugend: Spiel- \u0026 Trainingskalender, Spielerkader, Mannschaftsverantwortliche und Spieltagsorganisation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

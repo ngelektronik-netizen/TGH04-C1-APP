@@ -1,0 +1,1105 @@
+{
+  "entities": {
+    "TeamSection": {
+      "title": "TeamSection",
+      "description": "Synchronized public team data section for TGH04-C1 without player PII.",
+      "type": "object",
+      "properties": {
+        "sectionType": {
+          "type": "string",
+          "enum": [
+            "events",
+            "players_public",
+            "nominations",
+            "trikotwaesche",
+            "leibchen",
+            "announcements",
+            "officials",
+            "polls",
+            "chat",
+            "carpools",
+            "kasse",
+            "presence",
+            "standings",
+            "auth_config",
+            "taktik",
+            "gallery",
+            "club_profile",
+            "verkauf",
+            "visitors",
+            "member_accounts"
+          ],
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identifier matching the section document ID."
+        },
+        "publishId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Unique publish batch ID used to detect fresh cloud updates across devices."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the user who published this snapshot."
+        },
+        "updatedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the publisher."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when section was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest publish."
+        },
+        "items": {
+          "type": "array",
+          "description": "Array of section items (events, players, nominations, etc.)."
+        },
+        "deletedIds": {
+          "type": "array",
+          "description": "Array of deleted player IDs/names for players_public."
+        },
+        "rides": {
+          "type": "array",
+          "description": "Carpool rides list for carpools section."
+        },
+        "requests": {
+          "type": "array",
+          "description": "Carpool requests list for carpools section."
+        },
+        "contributions": {
+          "type": "array",
+          "description": "Monthly Kasse contribution records for kasse section."
+        },
+        "transactions": {
+          "type": "array",
+          "description": "Kasse transactions list for kasse section."
+        },
+        "messages": {
+          "type": "array",
+          "description": "Verkaufs-Chat messages list for verkauf section."
+        },
+        "meta": {
+          "type": "object",
+          "description": "Optional section metadata map (e.g. match opponent and date for verkauf list)."
+        }
+      },
+      "required": [
+        "sectionType",
+        "publishId",
+        "updatedByUid",
+        "updatedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeamPrivateContacts": {
+      "title": "TeamPrivateContacts",
+      "description": "Admin-only isolated collection containing player and parent phone numbers (PII).",
+      "type": "object",
+      "properties": {
+        "docId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Fixed document identifier ('contacts')."
+        },
+        "publishId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Publish batch ID."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Admin UID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "contacts": {
+          "type": "array",
+          "description": "List of playerId and phone/parentContact mappings."
+        }
+      },
+      "required": [
+        "docId",
+        "publishId",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt",
+        "contacts"
+      ]
+    },
+    "PlayerPhotoChunk": {
+      "title": "PlayerPhotoChunk",
+      "description": "Chunked compressed player avatar photos (max 10 per document to stay well below 1MB).",
+      "type": "object",
+      "properties": {
+        "chunkId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^chunk_[0-9]+$",
+          "description": "Chunk document ID."
+        },
+        "publishId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "photos": {
+          "type": "object",
+          "description": "Map from playerId to compressed JPEG data URL."
+        }
+      },
+      "required": [
+        "chunkId",
+        "publishId",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt",
+        "photos"
+      ]
+    },
+    "TeamPrivateActivityLog": {
+      "title": "TeamPrivateActivityLog",
+      "description": "Admin-only isolated audit log recording who logged in and changed team data.",
+      "type": "object",
+      "properties": {
+        "docId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Fixed document identifier ('activity_log')."
+        },
+        "publishId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Publish batch ID."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Admin UID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "entries": {
+          "type": "array",
+          "description": "Chronological list of change/login audit log entries."
+        }
+      },
+      "required": [
+        "docId",
+        "publishId",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt",
+        "entries"
+      ]
+    },
+    "TeamPrivateCredentials": {
+      "title": "TeamPrivateCredentials",
+      "description": "Admin-only isolated storage for custom app role passwords (Admin, Kasse, Trainer).",
+      "type": "object",
+      "properties": {
+        "docId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Fixed document identifier ('credentials')."
+        },
+        "publishId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Publish batch ID."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Admin UID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "entries": {
+          "type": "array",
+          "description": "List of role credential records accessible strictly to verified admins."
+        }
+      },
+      "required": [
+        "docId",
+        "publishId",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt",
+        "entries"
+      ]
+    },
+    "TeamPrivateMemberCredentials": {
+      "title": "TeamPrivateMemberCredentials",
+      "description": "Admin-only isolated storage for Spieler and Eltern account passwords so Admin can help members who forget their password.",
+      "type": "object",
+      "properties": {
+        "docId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Fixed document identifier ('member_credentials')."
+        },
+        "publishId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "entries": {
+          "type": "array",
+          "description": "List of member credential records accessible strictly to verified admins."
+        }
+      },
+      "required": [
+        "docId",
+        "publishId",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt",
+        "entries"
+      ]
+    },
+    "MemberRequest": {
+      "title": "MemberRequest",
+      "description": "Incoming Spieler/Eltern login registration or member password-change submission awaiting Admin processing.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "requestType": {
+          "type": "string",
+          "enum": ["register", "password_change"]
+        },
+        "targetAccountId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 50
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "accountType": {
+          "type": "string",
+          "enum": ["spieler", "eltern", "trainer", "kasse"]
+        },
+        "linkedPlayerId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "linkedPlayerName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "passwordHash": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 140
+        },
+        "plainPassword": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "processed", "rejected"]
+        },
+        "createdAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "requestType",
+        "username",
+        "displayName",
+        "accountType",
+        "passwordHash",
+        "plainPassword",
+        "status",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "ChatInboxMessage": {
+      "title": "ChatInboxMessage",
+      "description": "Append-only incoming team chat message submitted by approved members without Firebase Google sign-in, merged immediately into team_sections/chat by verified admin.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorRole": {
+          "type": "string",
+          "enum": ["Trainer", "Kassenwart", "Mitglied", "Admin"]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Allgemein", "Training", "Spieltag", "Fahrgemeinschaft", "Trikotwäsche"]
+        },
+        "timestamp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "processed"]
+        },
+        "createdAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "authorName",
+        "authorRole",
+        "content",
+        "category",
+        "timestamp",
+        "status",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized team administrators who can publish full team state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "trainer", "kasse"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "KasseAlert": {
+      "title": "KasseAlert",
+      "description": "Admin-only notification record created whenever Mannschaftskasse data is modified.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actionType": {
+          "type": "string",
+          "enum": ["payment_toggle", "tx_add", "tx_edit", "tx_delete", "row_delete", "sync_update"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "details": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["kasse", "kassenwart", "admin", "admin2", "system"]
+        },
+        "originSessionId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "processed"]
+        },
+        "createdAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "actionType",
+        "title",
+        "details",
+        "actorName",
+        "actorRole",
+        "status",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "RsvpAlert": {
+      "title": "RsvpAlert",
+      "description": "Admin-only instant notification record created whenever a player declines (absagt) a match or training.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "eventTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "eventType": {
+          "type": "string",
+          "enum": ["spiel", "training", "turnier", "sonstiges"]
+        },
+        "eventDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "eventTime": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "playerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "actorRole": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "originSessionId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "processed"]
+        },
+        "createdAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "eventId",
+        "eventTitle",
+        "eventType",
+        "eventDate",
+        "eventTime",
+        "playerId",
+        "playerName",
+        "actorName",
+        "actorRole",
+        "status",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "PresencePing": {
+      "title": "PresencePing",
+      "description": "Append-only live online session heartbeat submitted by mobile/guest/member clients without Firebase Google Auth, merged by verified Admin into team_sections/presence.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "lastSeenMs": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "processed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "sessionId", "name", "role", "lastSeenMs", "status", "createdAt"]
+    },
+    "VisitorPing": {
+      "title": "VisitorPing",
+      "description": "Append-only non-PII device visit ping submitted by non-admin clients so cross-device visitor analytics synchronize cleanly.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "accountId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "accountType": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "linkedPlayerId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "deviceSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "platform": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "browser": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "screenRes": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "locationLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "date": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "lastVisitMs": {
+          "type": "number"
+        },
+        "visitedPage": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "isNewSessionVisit": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "processed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "deviceId",
+        "displayName",
+        "role",
+        "deviceSummary",
+        "platform",
+        "browser",
+        "date",
+        "lastVisitMs",
+        "status",
+        "createdAt"
+      ]
+    },
+    "TeamRevision": {
+      "title": "TeamRevision",
+      "description": "Admin-only saved revision snapshot created on each Speichern or Live publish with timestamp, author, change diff, and full team snapshot.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "savedAtMs": {
+          "type": "number"
+        },
+        "savedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "savedByRole": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "saveType": {
+          "type": "string",
+          "enum": ["manual_save", "cloud_publish", "pre_restore", "auto_checkpoint"]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "changes": {
+          "type": "array",
+          "description": "Human-readable list of changes captured in this revision."
+        },
+        "statsPreview": {
+          "type": "object",
+          "description": "Compact counts of players, events, transactions, and sponsors."
+        },
+        "snapshot": {
+          "type": "object",
+          "description": "Compact full-team state snapshot for instant revision restore."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "savedAtMs",
+        "savedByName",
+        "savedByRole",
+        "saveType",
+        "summary",
+        "changes",
+        "snapshot",
+        "updatedByUid",
+        "createdAt"
+      ]
+    },
+    "PushRegistration": {
+      "title": "PushRegistration",
+      "description": "Write-only Web Push subscription backup per device so registered phones stay reachable across server restarts; readable and manageable strictly by verified admins.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "endpoint": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 2048
+        },
+        "p256dh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 256
+        },
+        "auth": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        },
+        "vapidPublicKey": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "username": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "accountId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "accountType": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "linkedPlayerId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "deviceId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "platform": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "endpoint",
+        "p256dh",
+        "auth",
+        "role",
+        "username",
+        "updatedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LoginSignal": {
+      "title": "LoginSignal",
+      "description": "Zero-PII monotonic ping signal updated when a login or cross-device team sync request is sent so Admin receives instant cross-device awareness.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 12,
+          "pattern": "^(pending_ping|sync_ping)$"
+        },
+        "nonce": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "pingAtMs": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "nonce", "pingAtMs", "updatedAt"]
+    },
+    "TeamSyncInbox": {
+      "title": "TeamSyncInbox",
+      "description": "Append-only zero-PII cross-device sync delta packet created when authenticated roles (Kasse, Trainer, Mitglieder) without Google Sign-In save changes; drained and applied to canonical team_sections by verified Admin.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sectionKey": {
+          "type": "string",
+          "enum": [
+            "kasse",
+            "events",
+            "players_public",
+            "nominations",
+            "trikotwaesche",
+            "leibchen",
+            "announcements",
+            "officials_public",
+            "polls",
+            "carpools",
+            "verkauf",
+            "taktik",
+            "club_profile"
+          ]
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["admin", "admin2", "trainer", "kasse", "kassenwart", "mitglied"]
+        },
+        "payloadJson": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 450000
+        },
+        "clientTsMs": {
+          "type": "number"
+        },
+        "originSessionId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "processed"]
+        },
+        "createdAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "sectionKey",
+        "actorName",
+        "actorRole",
+        "payloadJson",
+        "clientTsMs",
+        "status",
+        "createdAtMs",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/team_sections/{sectionId}": {
+      "schema": { "$ref": "#/entities/TeamSection" },
+      "description": "Public/shared team state sections (events, players_public, nominations, trikotwaesche, leibchen, announcements, polls, chat, carpools, kasse, presence, standings, auth_config, taktik, gallery, club_profile, verkauf, visitors, member_accounts)."
+    },
+    "/team_private/{docId}": {
+      "schema": { "$ref": "#/entities/TeamPrivateContacts" },
+      "description": "Isolated admin-only documents storing player/parent contact phone numbers ('contacts'), admin activity audit log ('activity_log'), role credentials ('credentials'), and member account passwords ('member_credentials'), readable only by verified admins."
+    },
+    "/member_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/MemberRequest" },
+      "description": "Incoming Spieler/Eltern login requests and member password updates; write-only for guests/members, read/managed strictly by verified admins."
+    },
+    "/chat_inbox/{msgId}": {
+      "schema": { "$ref": "#/entities/ChatInboxMessage" },
+      "description": "Append-only incoming chat messages from members without Firebase Google sign-in; write-only create for clients, read/deleted strictly by verified admins."
+    },
+    "/kasse_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/KasseAlert" },
+      "description": "Admin-only notifications triggered when Mannschaftskasse payments or transactions change; read/managed strictly by verified admins."
+    },
+    "/rsvp_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/RsvpAlert" },
+      "description": "Admin-only notifications triggered when players decline (absagen) a match or training; read/managed strictly by verified admins."
+    },
+    "/presence_pings/{pingId}": {
+      "schema": { "$ref": "#/entities/PresencePing" },
+      "description": "Append-only cross-device live online heartbeats from non-admin clients; write-only create, read/deleted strictly by verified admins."
+    },
+    "/visitor_pings/{pingId}": {
+      "schema": { "$ref": "#/entities/VisitorPing" },
+      "description": "Append-only non-PII cross-device visitor log pings; write-only create, read/deleted strictly by verified admins."
+    },
+    "/team_sync_inbox/{syncId}": {
+      "schema": { "$ref": "#/entities/TeamSyncInbox" },
+      "description": "Append-only zero-PII cross-device state delta packets from approved roles without Google Sign-In; read/deleted strictly by verified admins."
+    },
+    "/player_photo_chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/PlayerPhotoChunk" },
+      "description": "Chunked player portrait thumbnails for squad views."
+    },
+    "/gallery_photo_chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/PlayerPhotoChunk" },
+      "description": "Chunked compressed team gallery photos."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized team admin registry."
+    },
+    "/team_revisions/{revisionId}": {
+      "schema": { "$ref": "#/entities/TeamRevision" },
+      "description": "Admin-only immutable save revisions storing timestamp, author, changes summary, and restorable team snapshot."
+    },
+    "/push_registrations/{regId}": {
+      "schema": { "$ref": "#/entities/PushRegistration" },
+      "description": "Device Web Push subscription backups (write-only create/update by devices, read/list/delete strictly by verified admins)."
+    },
+    "/login_signals/{signalId}": {
+      "schema": { "$ref": "#/entities/LoginSignal" },
+      "description": "Fixed zero-PII signal docs pinged on new Login verlangen or cross-device sync updates."
+    }
+  }
+}
