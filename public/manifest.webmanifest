@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "TGH04-C1 · TG Hilgen 04 C1-Jugend",
+  "short_name": "TGH04 C1",
+  "description": "Offizielle Team-App der TG Hilgen 04 C1-Jugend: Spiel- & Trainingskalender, Digitale Info-Tafel, Kader, Kasse & Push-Mitteilungen.",
+  "theme_color": "#dc2626",
+  "background_color": "#d9e0ea",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "start_url": "/",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "/tgh-app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/tgh-app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/tgh-app-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+html,
+body {
+  background-color: #d9e0ea;
+  color: #0f172a;
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+@keyframes tghXmasGlow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(220, 38, 38, calc(0.55 * var(--tgh-glow-scale, 1))),
+      0 0 20px rgba(245, 158, 11, calc(0.45 * var(--tgh-glow-scale, 1))),
+      0 0 36px rgba(220, 38, 38, calc(0.25 * var(--tgh-glow-scale, 1)));
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px rgba(22, 163, 74, calc(0.6 * var(--tgh-glow-scale, 1))),
+      0 0 24px rgba(251, 191, 36, calc(0.65 * var(--tgh-glow-scale, 1))),
+      0 0 42px rgba(22, 163, 74, calc(0.28 * var(--tgh-glow-scale, 1)));
+  }
+}
+
+@keyframes tghWinterGlow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(56, 189, 248, calc(0.55 * var(--tgh-glow-scale, 1))),
+      0 0 22px rgba(125, 211, 252, calc(0.55 * var(--tgh-glow-scale, 1)));
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px rgba(14, 165, 233, calc(0.75 * var(--tgh-glow-scale, 1))),
+      0 0 30px rgba(186, 230, 253, calc(0.8 * var(--tgh-glow-scale, 1)));
+  }
+}
+
+@keyframes tghGoldGlow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(245, 158, 11, calc(0.55 * var(--tgh-glow-scale, 1))),
+      0 0 20px rgba(251, 191, 36, calc(0.5 * var(--tgh-glow-scale, 1)));
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px rgba(217, 119, 6, calc(0.78 * var(--tgh-glow-scale, 1))),
+      0 0 30px rgba(253, 224, 71, calc(0.7 * var(--tgh-glow-scale, 1)));
+  }
+}
+
+@keyframes tghRedGlow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(220, 38, 38, calc(0.55 * var(--tgh-glow-scale, 1))),
+      0 0 20px rgba(239, 68, 68, calc(0.45 * var(--tgh-glow-scale, 1)));
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px rgba(185, 28, 28, calc(0.8 * var(--tgh-glow-scale, 1))),
+      0 0 28px rgba(248, 113, 113, calc(0.65 * var(--tgh-glow-scale, 1)));
+  }
+}
+
+@keyframes tghCustomGlow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(var(--tgh-glow-rgb, 239, 68, 68), var(--tgh-glow-ring-min, 0.45)),
+      0 0 20px rgba(var(--tgh-glow-rgb, 239, 68, 68), var(--tgh-glow-blur-min, 0.35)),
+      0 0 34px rgba(var(--tgh-glow-rgb, 239, 68, 68), var(--tgh-glow-soft-min, 0.18));
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px rgba(var(--tgh-glow-rgb, 239, 68, 68), var(--tgh-glow-ring-max, 0.72)),
+      0 0 28px rgba(var(--tgh-glow-rgb, 239, 68, 68), var(--tgh-glow-blur-max, 0.56)),
+      0 0 44px rgba(var(--tgh-glow-rgb, 239, 68, 68), var(--tgh-glow-soft-max, 0.28));
+  }
+}
+
+@keyframes tghTwinkleA {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  50% {
+    opacity: 0.42;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes tghTwinkleB {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.tgh-hero-glow-christmas {
+  animation: tghXmasGlow 3.2s ease-in-out infinite;
+}
+
+.tgh-hero-glow-winter {
+  animation: tghWinterGlow 3.4s ease-in-out infinite;
+}
+
+.tgh-hero-glow-gold {
+  animation: tghGoldGlow 3s ease-in-out infinite;
+}
+
+.tgh-hero-glow-red {
+  animation: tghRedGlow 2.8s ease-in-out infinite;
+}
+
+.tgh-hero-glow-custom {
+  animation: tghCustomGlow 3s ease-in-out infinite;
+}
+
+.tgh-bulb-a {
+  animation: tghTwinkleA 1.5s ease-in-out infinite;
+}
+
+.tgh-bulb-b {
+  animation: tghTwinkleB 1.5s ease-in-out infinite;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+[data-banner-dark="true"] :where(h1, h2, h3) {
+  color: #ffffff;
+}
+
+[data-banner-dark="true"] > .relative.z-10 :where(p, span, strong):not(:where(.bg-white, .bg-slate-50, .bg-slate-100, .bg-slate-200, .bg-amber-50, .bg-amber-100, .bg-emerald-50, .bg-emerald-100, .bg-red-50, .bg-red-100, .bg-rose-50, .bg-sky-50, .bg-indigo-50, .bg-teal-50, .bg-violet-50, [role="tablist"], button, a, select, input) :where(*)):not(:where(.bg-white, .bg-slate-50, .bg-slate-100, .bg-slate-200, .bg-amber-50, .bg-amber-100, .bg-emerald-50, .bg-emerald-100, .bg-red-50, .bg-red-100, .bg-rose-50, .bg-sky-50, .bg-indigo-50, .bg-teal-50, .bg-violet-50, [role="tablist"], button, a, select, input)) {
+  color: #e2e8f0;
+}
